@@ -7,7 +7,7 @@ const cors = require('cors');
 const authRoutes = require('./auth');
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 app.use(cors());
@@ -56,7 +56,7 @@ function verificarToken(req, res, next) {
 
 app.use('/api/auth', authRoutes);
 
-app.post('/api/doacoes', upload.single('imagem'), verificarToken, (req, res) => {
+app.post('/api/doacoes', upload.single('imagem'), verificarToken, async (req, res) => {
     const { descricao } = req.body;
     const imagemPath = req.file ? req.file.filename : null;
     const postadorId = req.usuario.id;
@@ -66,30 +66,39 @@ app.post('/api/doacoes', upload.single('imagem'), verificarToken, (req, res) => 
         return res.status(400).json({ erro: 'Descrição é obrigatória' });
     }
 
-    db.run(
-        'INSERT INTO doacoes (descricao, postador, postadorId, imagemPath) VALUES (?, ?, ?, ?)',
-        [descricao, postador, postadorId, imagemPath],
-        function (err) {
-            if (err) {
-                return res.status(500).json({ erro: err.message });
-            }
-            res.status(201).json({
-                id: this.lastID,
-                descricao,
-                postador,
-                postadorId,
-                imagemPath,
-                data: new Date().toISOString()
-            });
-        }
-    );
+    try {
+        await db.run(
+            'INSERT INTO doacoes (descricao, postador, postadorId, imagemPath) VALUES ($1, $2, $3, $4)',
+            [descricao, postador, postadorId, imagemPath]
+        );
+
+        const novaDoacao = await db.run(
+            'SELECT id FROM doacoes ORDER BY dataCriacao DESC LIMIT 1'
+        );
+
+        const doacaoInserida = await db.get(
+            'SELECT * FROM doacoes ORDER BY dataCriacao DESC LIMIT 1'
+        );
+
+        res.status(201).json({
+            id: doacaoInserida.id,
+            descricao: doacaoInserida.descricao,
+            postador: doacaoInserida.postador,
+            postadorId: doacaoInserida.postadorId,
+            imagemPath: doacaoInserida.imagemPath,
+            data: new Date(doacaoInserida.dataCriacao).toISOString()
+        });
+
+    } catch (erro) {
+        console.error('Erro ao postar doação:', erro);
+        res.status(500).json({ erro: erro.message });
+    }
 });
 
-app.get('/api/doacoes', (req, res) => {
-    db.all('SELECT * FROM doacoes ORDER BY dataCriacao DESC', [], (err, rows) => {
-        if (err) {
-            return res.status(500).json({ erro: err.message });
-        }
+app.get('/api/doacoes', async (req, res) => {
+    try {
+        const rows = await db.all('SELECT * FROM doacoes ORDER BY dataCriacao DESC');
+        
         const doacoes = rows.map(row => ({
             id: row.id,
             descricao: row.descricao,
@@ -97,36 +106,16 @@ app.get('/api/doacoes', (req, res) => {
             imagemPath: row.imagemPath,
             data: new Date(row.dataCriacao).toLocaleDateString('pt-BR')
         }));
+        
         res.json(doacoes);
-    });
+    } catch (erro) {
+        console.error('Erro ao listar doações:', erro);
+        res.status(500).json({ erro: erro.message });
+    }
 });
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-db.serialize(() => {
-    db.run(`
-        CREATE TABLE IF NOT EXISTS usuarios (
-            id SERIAL PRIMARY KEY,
-            nome TEXT NOT NULL,
-            email TEXT UNIQUE NOT NULL,
-            senha TEXT NOT NULL,
-            dataCadastro TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    `);
-    
-    db.run(`
-        CREATE TABLE IF NOT EXISTS doacoes (
-            id SERIAL PRIMARY KEY,
-            descricao TEXT NOT NULL,
-            postador TEXT NOT NULL,
-            postadorId INTEGER,
-            imagemPath TEXT,
-            dataCriacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (postadorId) REFERENCES usuarios(id)
-        )
-    `);
-});
-
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
     console.log(`Servidor rodando em http://localhost:${PORT}`);
 });
