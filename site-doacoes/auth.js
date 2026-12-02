@@ -13,33 +13,6 @@ const loginLimiter = rateLimit({
     message: 'Muitas tentativas. Tente novamente em 15 minutos.'
 });
 
-function dbPromise(sql, params) {
-    return new Promise((resolve, reject) => {
-        db.run(sql, params, (err) => {
-            if (err) reject(err);
-            else resolve();
-        });
-    });
-}
-
-function dbGetPromise(sql, params) {
-    return new Promise((resolve, reject) => {
-        db.get(sql, params, (err, row) => {
-            if (err) reject(err);
-            else resolve(row);
-        });
-    });
-}
-
-function dbAllPromise(sql, params) {
-    return new Promise((resolve, reject) => {
-        db.all(sql, params, (err, rows) => {
-            if (err) reject(err);
-            else resolve(rows);
-        });
-    });
-}
-
 router.post('/cadastro', async (req, res) => {
     const { nome, email, senha } = req.body;
 
@@ -51,10 +24,7 @@ router.post('/cadastro', async (req, res) => {
     }
 
     try {
-        const usuarioExistente = await dbGetPromise(
-            'SELECT * FROM usuarios WHERE email = ?',
-            [email]
-        );
+        const usuarioExistente = await dbGet('SELECT * FROM usuarios WHERE email = $1', [email]);
 
         if (usuarioExistente) {
             return res.status(409).json({ erro: 'Este email já está cadastrado' });
@@ -63,19 +33,10 @@ router.post('/cadastro', async (req, res) => {
         const salt = await bcrypt.genSalt(10);
         const senhaCriptografada = await bcrypt.hash(senha, salt);
 
-        const result = await new Promise((resolve, reject) => {
-            db.run(
-                'INSERT INTO usuarios (nome, email, senha) VALUES (?, ?, ?)',
-                [nome, email, senhaCriptografada],
-                function (err) {
-                    if (err) reject(err);
-                    else resolve({ lastID: this.lastID });
-                }
-            );
-        });
+        const result = await dbRun('INSERT INTO usuarios (nome, email, senha) VALUES ($1, $2, $3) RETURNING id', [nome, email, senhaCriptografada]);
 
         const token = jwt.sign(
-            { id: result.lastID, email, nome },
+            { id: result.rows[0].id, email, nome },
             process.env.JWT_SECRET || 'segredo-padrao-mudou-no-deploy',
             { expiresIn: '7d' }
         );
@@ -83,7 +44,7 @@ router.post('/cadastro', async (req, res) => {
         res.status(201).json({
             mensagem: 'Usuário cadastrado com sucesso!',
             token,
-            usuario: { id: result.lastID, nome, email }
+            usuario: { id: result.rows[0].id, nome, email }
         });
 
     } catch (erro) {
@@ -100,10 +61,7 @@ router.post('/login', loginLimiter, async (req, res) => {
     }
 
     try {
-        const usuario = await dbGetPromise(
-            'SELECT * FROM usuarios WHERE email = ?',
-            [email]
-        );
+        const usuario = await dbGet('SELECT * FROM usuarios WHERE email = $1', [email]);
 
         if (!usuario) {
             return res.status(401).json({ erro: 'Email ou senha incorretos' });
@@ -142,11 +100,8 @@ router.get('/perfil', verificarToken, (req, res) => {
 
 router.get('/meus-itens', verificarToken, async (req, res) => {
     try {
-        const rows = await dbAllPromise(
-            'SELECT * FROM doacoes WHERE postadorId = ? ORDER BY dataCriacao DESC',
-            [req.usuario.id]
-        );
-        const doacoes = (rows || []).map(row => ({
+        const result = await dbAll('SELECT * FROM doacoes WHERE postadorId = $1 ORDER BY dataCriacao DESC', [req.usuario.id]);
+        const doacoes = (result || []).map(row => ({
             id: row.id,
             descricao: row.descricao,
             postador: row.postador,
@@ -164,10 +119,7 @@ router.delete('/meus-itens/:id', verificarToken, async (req, res) => {
     const id = req.params.id;
 
     try {
-        const doacao = await dbGetPromise(
-            'SELECT * FROM doacoes WHERE id = ? AND postadorId = ?',
-            [id, req.usuario.id]
-        );
+        const doacao = await dbGet('SELECT * FROM doacoes WHERE id = $1 AND postadorId = $2', [id, req.usuario.id]);
 
         if (!doacao) {
             return res.status(404).json({ erro: 'Item não encontrado ou você não é o dono' });
@@ -185,7 +137,7 @@ router.delete('/meus-itens/:id', verificarToken, async (req, res) => {
             }
         }
 
-        await dbPromise('DELETE FROM doacoes WHERE id = ?', [id]);
+        await dbRun('DELETE FROM doacoes WHERE id = $1', [id]);
         res.json({ mensagem: 'Item removido com sucesso' });
 
     } catch (erro) {
@@ -211,3 +163,30 @@ function verificarToken(req, res, next) {
 }
 
 module.exports = router;
+
+function dbGet(sql, params) {
+    return new Promise((resolve, reject) => {
+        db.get(sql, params, (err, row) => {
+            if (err) reject(err);
+            else resolve(row);
+        });
+    });
+}
+
+function dbAll(sql, params) {
+    return new Promise((resolve, reject) => {
+        db.all(sql, params, (err, rows) => {
+            if (err) reject(err);
+            else resolve(rows);
+        });
+    });
+}
+
+function dbRun(sql, params) {
+    return new Promise((resolve, reject) => {
+        db.run(sql, params, function(err) {
+            if (err) reject(err);
+            else resolve(this);
+        });
+    });
+}
