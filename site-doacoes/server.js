@@ -111,9 +111,11 @@ app.post('/api/doacoes', upload.single('imagem'), verificarToken, (req, res) => 
 app.get('/api/doacoes', (req, res) => {
     db.all('SELECT * FROM doacoes ORDER BY dataCriacao DESC', [], (err, rows) => {
         if (err) {
+            console.error('Erro ao buscar doações:', err.message);
             return res.status(500).json({ erro: err.message });
         }
-        const doacoes = rows.map(row => ({
+        // rows pode ser null se não houver dados
+        const doacoes = (rows || []).map(row => ({
             id: row.id,
             descricao: row.descricao,
             postador: row.postador,

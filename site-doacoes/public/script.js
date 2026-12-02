@@ -157,14 +157,35 @@ window.onclick = function(event) {
 async function carregarDoacoes() {
     try {
         const resposta = await fetch(`${API_URL}/doacoes`);
+        
+        if (!resposta.ok) {
+            const erro = await resposta.json();
+            console.error('Erro ao carregar doações:', erro.erro);
+            exibirDoacoes([]);
+            return;
+        }
+        
         const doacoes = await resposta.json();
+        
+        if (!Array.isArray(doacoes)) {
+            console.error('Resposta inesperada:', doacoes);
+            exibirDoacoes([]);
+            return;
+        }
+        
         exibirDoacoes(doacoes);
     } catch (erro) {
         console.error('Erro ao carregar doações:', erro);
+        exibirDoacoes([]);
     }
 }
 
 function exibirDoacoes(doacoes) {
+
+    if (!Array.isArray(doacoes)) {
+        doacoes = [];
+    }
+    
     const lista = document.getElementById('listaDoacoes');
     lista.innerHTML = '';
     
@@ -179,7 +200,6 @@ function exibirDoacoes(doacoes) {
         
         let imagemHtml = '';
         if (doacao.imagemPath) {
-            // Cloudinary retorna URL completa, usa direto
             imagemHtml = `<img src="${doacao.imagemPath}" alt="Imagem do item">`;
         } else {
             imagemHtml = `<div style="width: 200px; height: 200px; background: #ddd; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #666;">Sem imagem</div>`;
