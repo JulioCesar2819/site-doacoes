@@ -54,38 +54,51 @@ const db = {
 function criarTabelas() {
     console.log('Criando tabelas...');
 
-    db.run(`
-        CREATE TABLE IF NOT EXISTS usuarios (
-            id SERIAL PRIMARY KEY,
-            nome TEXT NOT NULL,
-            email TEXT UNIQUE NOT NULL,
-            senha TEXT NOT NULL,
-            dataCadastro TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    `, [], (err) => {
-        if (err) {
-            console.error('Erro criando tabela usuarios:', err.message);
-        } else {
-            console.log('Tabela usuarios criada/validada.');
-        }
+    // Usa um bloco PL/pgSQL para garantir que as tabelas são criadas sem erro
+    dbQuery(`
+        DO $$
+        BEGIN
+            IF NOT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'usuarios') THEN
+                CREATE TABLE usuarios (
+                    id SERIAL PRIMARY KEY,
+                    nome TEXT NOT NULL,
+                    email TEXT UNIQUE NOT NULL,
+                    senha TEXT NOT NULL,
+                    dataCadastro TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
+                RAISE NOTICE 'Tabela usuarios criada.';
+            ELSE
+                RAISE NOTICE 'Tabela usuarios já existe.';
+            END IF;
+        END $$;
+    `).then(() => {
+        console.log('Tabela usuarios OK.');
+    }).catch(err => {
+        console.error('Erro criando tabela usuarios:', err.message);
     });
 
-    db.run(`
-        CREATE TABLE IF NOT EXISTS doacoes (
-            id SERIAL PRIMARY KEY,
-            descricao TEXT NOT NULL,
-            postador TEXT NOT NULL,
-            postadorId INTEGER,
-            imagemPath TEXT,
-            dataCriacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (postadorId) REFERENCES usuarios(id)
-        )
-    `, [], (err) => {
-        if (err) {
-            console.error('Erro criando tabela doacoes:', err.message);
-        } else {
-            console.log('Tabela doacoes criada/validada.');
-        }
+    dbQuery(`
+        DO $$
+        BEGIN
+            IF NOT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'doacoes') THEN
+                CREATE TABLE doacoes (
+                    id SERIAL PRIMARY KEY,
+                    descricao TEXT NOT NULL,
+                    postador TEXT NOT NULL,
+                    postadorId INTEGER,
+                    imagemPath TEXT,
+                    dataCriacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (postadorId) REFERENCES usuarios(id)
+                );
+                RAISE NOTICE 'Tabela doacoes criada.';
+            ELSE
+                RAISE NOTICE 'Tabela doacoes já existe.';
+            END IF;
+        END $$;
+    `).then(() => {
+        console.log('Tabela doacoes OK.');
+    }).catch(err => {
+        console.error('Erro criando tabela doacoes:', err.message);
     });
 }
 
@@ -96,10 +109,10 @@ pool.on('connect', () => {
 
 setTimeout(() => {
     if (!process.env.DATABASE_URL) {
-        console.error('ERRO CRÍTICO: DATABASE_URL não está definida!');
+        console.error('ERRO: DATABASE_URL não está definida!');
     } else {
-        console.log('Tentando conectar ao banco...');
+        console.log('Conectando ao banco...');
     }
-}, 3000);
+}, 2000);
 
 module.exports = db;
