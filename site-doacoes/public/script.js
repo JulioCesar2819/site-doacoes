@@ -179,9 +179,15 @@ function exibirDoacoes(doacoes) {
         
         let imagemHtml = '';
         if (doacao.imagemPath) {
-            imagemHtml = `<img src="${API_URL}/uploads/${doacao.imagemPath}" alt="Imagem do item">`;
+            // Cloudinary retorna URL completa, usa direto
+            imagemHtml = `<img src="${doacao.imagemPath}" alt="Imagem do item">`;
         } else {
             imagemHtml = `<div style="width: 200px; height: 200px; background: #ddd; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #666;">Sem imagem</div>`;
+        }
+        
+        let dataFormatada = doacao.data || 'Data não disponível';
+        if (typeof doacao.data === 'string' && doacao.data.includes('T')) {
+            dataFormatada = new Date(doacao.data).toLocaleDateString('pt-BR');
         }
         
         card.innerHTML = `
@@ -189,7 +195,7 @@ function exibirDoacoes(doacoes) {
             <div class="doacao-info">
                 <h3>${doacao.postador}</h3>
                 <p>${doacao.descricao}</p>
-                <small>Postado em: ${doacao.data}</small>
+                <small>Postado em: ${dataFormatada}</small>
             </div>
         `;
         
