@@ -35,16 +35,10 @@ var storage = multer.diskStorage({
 
 var upload = multer({
     storage: storage,
-    limits: { fileSize: 5 * 1024 * 1024 },
-    fileFilter: function(req, file, cb) {
-        console.log('FileFilter mimetype:', file.mimetype);
-        if (file.mimetype && file.mimetype.startsWith('image/')) {
-            cb(null, true);
-        } else {
-            cb(new Error('Apenas imagens são permitidas'));
-        }
-    }
+    limits: { fileSize: 5 * 1024 * 1024 }
 });
+
+var uploadImagem = upload.single('imagem');
 
 function verificarToken(req, res, next) {
     var authHeader = req.headers['authorization'];
@@ -103,7 +97,7 @@ app.get('/api/doacoes', async function(req, res) {
 });
 
 app.post('/api/doacoes', function(req, res, next) {
-    upload(req, res, function(err) {
+    uploadImagem(req, res, function(err) {
         if (err) {
             console.error('Erro no upload:', err.message);
             return res.status(400).json({ erro: 'Erro ao fazer upload: ' + err.message });
