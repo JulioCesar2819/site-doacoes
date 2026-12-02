@@ -56,7 +56,6 @@ function verificarToken(req, res, next) {
 
 app.use('/api/auth', authRoutes);
 
-// ===================== POSTAR DOAÇÃO =====================
 app.post('/api/doacoes', upload.single('imagem'), verificarToken, async (req, res) => {
     const { descricao } = req.body;
     const imagemPath = req.file ? req.file.filename : null;
@@ -68,46 +67,22 @@ app.post('/api/doacoes', upload.single('imagem'), verificarToken, async (req, re
     }
 
     try {
-        await db.run(
-            'INSERT INTO doacoes (descricao, postador, postadorId, imagemPath) VALUES ($1, $2, $3, $4)',
+        const result = await db.run(
+            'INSERT INTO doacoes (descricao, postador, postadorId, imagemPath) VALUES ($1, $2, $3, $4) RETURNING *',
             [descricao, postador, postadorId, imagemPath]
         );
 
-        // Pega a doação que acabou de ser inserida
-        const doacaoInserida = await db.get(
-            'SELECT * FROM doacoes ORDER BY dataCriacao DESC LIMIT 1'
-        );
-
         res.status(201).json({
-            id: doacaoInserida.id,
-            descricao: doacaoInserida.descricao,
-            postador: doacaoInserida.postador,
-            postadorId: doacaoInserida.postadorId,
-            imagemPath: doacaoInserida.imagemPath,
-            data: new Date(doacaoInserida.dataCriacao).toISOString()
+            id: result.id,
+            descricao: result.descricao,
+            postador: result.postador,
+            postadorId: result.postadorId,
+            imagemPath: result.imagemPath,
+            data: new Date(result.dataCriacao).toISOString()
         });
 
     } catch (erro) {
         console.error('Erro ao postar doação:', erro);
-        res.status(500).json({ erro: erro.message });
-    }
-});
-
-app.get('/api/doacoes', async (req, res) => {
-    try {
-        const rows = await db.all('SELECT * FROM doacoes ORDER BY dataCriacao DESC');
-        
-        const doacoes = rows.map(row => ({
-            id: row.id,
-            descricao: row.descricao,
-            postador: row.postador,
-            imagemPath: row.imagemPath,
-            data: new Date(row.dataCriacao).toLocaleDateString('pt-BR')
-        }));
-        
-        res.json(doacoes);
-    } catch (erro) {
-        console.error('Erro ao listar doações:', erro);
         res.status(500).json({ erro: erro.message });
     }
 });
