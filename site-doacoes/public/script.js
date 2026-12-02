@@ -1,4 +1,4 @@
-const API_URL = 'https://site-doacoes-production.up.railway.app/';
+const API_URL = window.location.origin + '/api';
 let token = localStorage.getItem('token');
 
 document.addEventListener('DOMContentLoaded', () => {
