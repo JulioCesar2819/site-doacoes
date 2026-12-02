@@ -10,40 +10,52 @@ pool.on('error', (err, client) => {
     process.exit(-1);
 });
 
-async function dbQuery(text, params) {
-    const client = await pool.connect();
-    try {
-        const res = await client.query(text, params);
-        return res;
-    } finally {
-        client.release();
-    }
-}
-
 const db = {
     get: (sql, params, callback) => {
-        dbQuery(sql, params)
-            .then(res => callback(null, res.rows[0] || null))
+        pool.query(sql, params)
+            .then(res => {
+                try {
+                    callback(null, res.rows[0] || null);
+                } catch (e) {
+                    callback(e, null);
+                }
+            })
             .catch(err => {
                 console.error('Erro no db.get:', err.message);
+                console.error('SQL:', sql);
+                console.error('Params:', params);
                 callback(err, null);
             });
     },
     all: (sql, params, callback) => {
-        dbQuery(sql, params)
-            .then(res => callback(null, res.rows))
+        pool.query(sql, params)
+            .then(res => {
+                try {
+                    callback(null, res.rows);
+                } catch (e) {
+                    callback(e, null);
+                }
+            })
             .catch(err => {
                 console.error('Erro no db.all:', err.message);
+                console.error('SQL:', sql);
+                console.error('Params:', params);
                 callback(err, null);
             });
     },
     run: (sql, params, callback) => {
-        dbQuery(sql, params)
+        pool.query(sql, params)
             .then(res => {
-                if (callback) callback(null);
+                try {
+                    if (callback) callback(null);
+                } catch (e) {
+                    if (callback) callback(e, null);
+                }
             })
             .catch(err => {
                 console.error('Erro no db.run:', err.message);
+                console.error('SQL:', sql);
+                console.error('Params:', params);
                 if (callback) callback(err, null);
             });
     },
@@ -54,8 +66,7 @@ const db = {
 function criarTabelas() {
     console.log('Criando tabelas...');
 
-    // Usa um bloco PL/pgSQL para garantir que as tabelas são criadas sem erro
-    dbQuery(`
+    pool.query(`
         DO $$
         BEGIN
             IF NOT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'usuarios') THEN
@@ -77,7 +88,7 @@ function criarTabelas() {
         console.error('Erro criando tabela usuarios:', err.message);
     });
 
-    dbQuery(`
+    pool.query(`
         DO $$
         BEGIN
             IF NOT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'doacoes') THEN
@@ -106,13 +117,5 @@ pool.on('connect', () => {
     console.log('Conectado ao PostgreSQL!');
     criarTabelas();
 });
-
-setTimeout(() => {
-    if (!process.env.DATABASE_URL) {
-        console.error('ERRO: DATABASE_URL não está definida!');
-    } else {
-        console.log('Conectando ao banco...');
-    }
-}, 2000);
 
 module.exports = db;
