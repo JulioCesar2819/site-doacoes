@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Site de doações</title>
+     <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Doações: Condominio Garapu</h1>
+         <nav id="navAuth">
+            <button id="btnLogin" onclick="mostrarModal('login')">Login</button>
+            <button id="btnCadastro" onclick="mostrarModal('cadastro')">Cadastrar</button>
+            <div id="userInfo" style="display: none;">
+                <span id="nomeUsuario"></span>
+                <button onclick="logout()">Sair</button>
+            </div>
+        </nav>
+    </header>
+    </header>
+
+    <main>
+        <section id="formulario" style="display: none;">
+        <h2>Poste o item para doação</h2>
+            <form id="FormsDoacao">
+            <label for="imagem">Imagem do item:</label>
+            <input type="file" id="imagem" accept="image/*">
+
+            <label for="descricao">Descrição:</label>
+            <textarea id="descricao" rows="4" required></textarea>
+
+            <button type="submit">Publicar doação</button>
+
+            </form>
+
+        </section>
+
+        <div id="modalAuth" class="modal">
+            <div class="modal-content">
+                <span class="close" onclick="fecharModal()">&times;</span>
+
+                <div id="formLogin">
+                    <h2>Login</h2>
+                    <form id="loginForm">
+                        <label for="loginEmail">Email:</label>
+                        <input type="email" id="loginEmail" required>
+                        
+                        <label for="loginSenha">Senha:</label>
+                        <input type="password" id="loginSenha" required>
+                        
+                        <button type="submit">Entrar</button>
+                    </form>
+                    <p class="toggle-form">
+                        Não tem conta? <a href="#" onclick="mostrarModal('cadastro')">Cadastre-se</a>
+                    </p>
+                </div>
+
+                 <div id="formCadastro" style="display: none;">
+                    <h2>Cadastro</h2>
+                    <form id="cadastroForm">
+                        <label for="cadastroNome">Nome:</label>
+                        <input type="text" id="cadastroNome" required>
+                        
+                        <label for="cadastroEmail">Email:</label>
+                        <input type="email" id="cadastroEmail" required>
+                        
+                        <label for="cadastroSenha">Senha:</label>
+                        <input type="password" id="cadastroSenha" required minlength="6">
+                        
+                        <button type="submit">Cadastrar</button>
+                    </form>
+                    <p class="toggle-form">
+                        Já tem conta? <a href="#" onclick="mostrarModal('login')">Faça login</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <section id="itens">
+            <h2>Itens Disponíveis</h2>
+            <div id="listaDoacoes"></div>
+            
+        </section>
+
+    </main>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
