@@ -113,7 +113,7 @@ app.post('/api/doacoes', upload.single('imagem'), verificarToken, (req, res) => 
 });
 
 app.get('/api/doacoes', (req, res) => {
-    db.all('SELECT * FROM doacoes ORDER BY dataCriacao DESC', [], (err, rows) => {
+    db.all('SELECT * FROM doacoes ORDER BY datacriacao DESC', [], (err, rows) => {
         if (err) {
             console.error('Erro ao buscar doações:', err.message);
             return res.status(500).json({ erro: 'Erro ao buscar doações' });
@@ -122,7 +122,7 @@ app.get('/api/doacoes', (req, res) => {
             id: row.id,
             descricao: row.descricao,
             postador: row.postador,
-            imagemPath: row.imagemPath,
+            imagemPath: row.imagempath,
             data: row.datacriacao ? new Date(row.datacriacao).toLocaleDateString('pt-BR') : 'Data não disponível'
         }));
         res.json(doacoes);
