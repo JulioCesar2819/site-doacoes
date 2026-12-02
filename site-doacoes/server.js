@@ -14,16 +14,21 @@ app.use(cors());
 
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-const storage = multer.diskStorage({
+var storage = multer.diskStorage({
     destination: function(req, file, cb) {
         var uploadDir = path.join(__dirname, 'uploads');
+        console.log('Upload dir:', uploadDir);
         if (!fs.existsSync(uploadDir)) {
             fs.mkdirSync(uploadDir, { recursive: true });
+            console.log('Diretório criado:', uploadDir);
         }
         cb(null, uploadDir);
     },
     filename: function(req, file, cb) {
+        console.log('Original filename:', file.originalname);
+        console.log('Mimetype:', file.mimetype);
         var nomeUnico = Date.now() + '-' + file.originalname;
+        console.log('Final filename:', nomeUnico);
         cb(null, nomeUnico);
     }
 });
@@ -32,6 +37,7 @@ var upload = multer({
     storage: storage,
     limits: { fileSize: 5 * 1024 * 1024 },
     fileFilter: function(req, file, cb) {
+        console.log('FileFilter mimetype:', file.mimetype);
         if (file.mimetype && file.mimetype.startsWith('image/')) {
             cb(null, true);
         } else {
@@ -69,26 +75,26 @@ app.get('/api/doacoes', async function(req, res) {
     try {
         var result = await db.query('SELECT * FROM doacoes ORDER BY dataCriacao DESC');
         var doacoes = result.rows.map(function(row) {
-    var dataStr = null;
-    if (row.dataCriacao) {
-        var d = new Date(row.dataCriacao);
-        if (!isNaN(d.getTime())) {
-            dataStr = d.toISOString();
-        } else {
-            dataStr = new Date().toISOString();
-        }
-    } else {
-        dataStr = new Date().toISOString();
-    }
-    return {
-        id: row.id,
-        descricao: row.descricao,
-        postador: row.postador,
-        postadorId: row.postadorId,
-        imagemPath: row.imagemPath,
-        data: dataStr
-    };
-});
+            var dataStr = null;
+            if (row.dataCriacao) {
+                var d = new Date(row.dataCriacao);
+                if (!isNaN(d.getTime())) {
+                    dataStr = d.toISOString();
+                } else {
+                    dataStr = new Date().toISOString();
+                }
+            } else {
+                dataStr = new Date().toISOString();
+            }
+            return {
+                id: row.id,
+                descricao: row.descricao,
+                postador: row.postador,
+                postadorId: row.postadorId,
+                imagemPath: row.imagemPath,
+                data: dataStr
+            };
+        });
         res.json(doacoes);
     } catch (err) {
         console.error('Erro ao listar doações:', err.message);
@@ -96,7 +102,15 @@ app.get('/api/doacoes', async function(req, res) {
     }
 });
 
-app.post('/api/doacoes', upload.single('imagem'), verificarToken, async function(req, res) {
+app.post('/api/doacoes', function(req, res, next) {
+    upload(req, res, function(err) {
+        if (err) {
+            console.error('Erro no upload:', err.message);
+            return res.status(400).json({ erro: 'Erro ao fazer upload: ' + err.message });
+        }
+        next();
+    });
+}, verificarToken, async function(req, res) {
     console.log('Recebida nova doação');
     console.log('req.body:', req.body);
     console.log('req.file:', req.file);
@@ -118,8 +132,15 @@ app.post('/api/doacoes', upload.single('imagem'), verificarToken, async function
         );
 
         var doacao = result.rows[0];
-
         console.log('Doação criada com sucesso, ID:', doacao.id);
+
+        var dataStr = new Date().toISOString();
+        if (doacao.dataCriacao) {
+            var d = new Date(doacao.dataCriacao);
+            if (!isNaN(d.getTime())) {
+                dataStr = d.toISOString();
+            }
+        }
 
         res.status(201).json({
             id: doacao.id,
@@ -127,7 +148,7 @@ app.post('/api/doacoes', upload.single('imagem'), verificarToken, async function
             postador: doacao.postador,
             postadorId: doacao.postadorId,
             imagemPath: doacao.imagemPath,
-            data: (doacao.dataCriacao && !isNaN(new Date(doacao.dataCriacao).getTime())) ? new Date(doacao.dataCriacao).toISOString() : new Date().toISOString()
+            data: dataStr
         });
 
     } catch (err) {
@@ -148,12 +169,10 @@ async function iniciarServidor() {
         app.listen(PORT, '0.0.0.0', function() {
             console.log('=== SERVIDOR INICIADO ===');
             console.log('Porta: ' + PORT);
-            console.log('JWT_SECRET: ' + (process.env.JWT_SECRET ? 'CONFIGURADO' : 'USANDO PADRÃO'));
-            console.log('DATABASE_URL: ' + (process.env.DATABASE_URL ? 'CONFIGURADO' : 'NÃO CONFIGURADO'));
         });
     } catch (err) {
         console.error('ERRO AO CONECTAR AO BANCO:', err.message);
-        console.error('O servidor vai tentar novamente em 5 segundos...');
+        console.error('Tentando novamente em 5 segundos...');
         setTimeout(iniciarServidor, 5000);
     }
 }

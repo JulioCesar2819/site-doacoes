@@ -9,7 +9,6 @@ document.addEventListener('DOMContentLoaded', function() {
     
     carregarDoacoes();
     
-    // === LOGIN ===
     document.getElementById('loginForm').addEventListener('submit', async function(e) {
         e.preventDefault();
         
@@ -42,7 +41,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
     
-    // === CADASTRO ===
     document.getElementById('cadastroForm').addEventListener('submit', async function(e) {
         e.preventDefault();
         
@@ -75,7 +73,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
     
-    // === DOAÇÃO ===
     document.getElementById('FormsDoacao').addEventListener('submit', async function(e) {
         e.preventDefault();
         
@@ -197,17 +194,20 @@ function exibirDoacoes(doacoes) {
         
         var imagemHtml = '';
         if (doacao.imagemPath) {
-            imagemHtml = '<img src="/uploads/' + doacao.imagemPath + '" alt="Imagem do item">';
+            var caminho = window.location.origin + '/uploads/' + doacao.imagemPath;
+            imagemHtml = '<img src="' + caminho + '" alt="Imagem do item">';
         } else {
             imagemHtml = '<div style="width: 200px; height: 200px; background: #ddd; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #666;">Sem imagem</div>';
         }
+        
+        var dataFormatada = doacao.data || 'Data desconhecida';
         
         card.innerHTML = 
             imagemHtml +
             '<div class="doacao-info">' +
                 '<h3>' + doacao.postador + '</h3>' +
                 '<p>' + doacao.descricao + '</p>' +
-                '<small>Postado em: ' + (doacao.data || 'Data desconhecida') + '</small>'
+                '<small>Postado em: ' + dataFormatada + '</small>' +
             '</div>';
         
         lista.appendChild(card);
