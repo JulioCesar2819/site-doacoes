@@ -103,6 +103,30 @@ app.get('/api/doacoes', (req, res) => {
 
 app.use(express.static(path.join(__dirname, 'public')));
 
+db.serialize(() => {
+    db.run(`
+        CREATE TABLE IF NOT EXISTS usuarios (
+            id SERIAL PRIMARY KEY,
+            nome TEXT NOT NULL,
+            email TEXT UNIQUE NOT NULL,
+            senha TEXT NOT NULL,
+            dataCadastro TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    `);
+    
+    db.run(`
+        CREATE TABLE IF NOT EXISTS doacoes (
+            id SERIAL PRIMARY KEY,
+            descricao TEXT NOT NULL,
+            postador TEXT NOT NULL,
+            postadorId INTEGER,
+            imagemPath TEXT,
+            dataCriacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (postadorId) REFERENCES usuarios(id)
+        )
+    `);
+});
+
 app.listen(PORT, () => {
     console.log(`Servidor rodando em http://localhost:${PORT}`);
 });
