@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const dados = await resposta.json();
             
             if (!resposta.ok) {
-                alert(dados.erro);
+                alert(dados.erro || 'Erro no login');
                 return;
             }
             
@@ -57,7 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const dados = await resposta.json();
             
             if (!resposta.ok) {
-                alert(dados.erro);
+                alert(dados.erro || 'Erro no cadastro');
                 return;
             }
             
@@ -94,7 +94,7 @@ document.addEventListener('DOMContentLoaded', () => {
             
             if (!resposta.ok) {
                 const erro = await resposta.json();
-                alert('Erro ao postar: ' + erro.erro);
+                alert('Erro ao postar: ' + (erro.erro || 'Erro desconhecido'));
                 return;
             }
             
@@ -120,7 +120,7 @@ function atualizarInterfaceLogado() {
     })
     .then(res => res.json())
     .then(dados => {
-        document.getElementById('nomeUsuario').textContent = dados.nome;
+        document.getElementById('nomeUsuario').textContent = dados.nome || '';
     })
     .catch(erro => {
         console.error('Erro ao pegar perfil:', erro);
@@ -167,6 +167,8 @@ async function carregarDoacoes() {
         
         const doacoes = await resposta.json();
         
+        console.log('Doações carregadas:', doacoes);
+        
         if (!Array.isArray(doacoes)) {
             console.error('Resposta inesperada:', doacoes);
             exibirDoacoes([]);
@@ -181,7 +183,6 @@ async function carregarDoacoes() {
 }
 
 function exibirDoacoes(doacoes) {
-
     if (!Array.isArray(doacoes)) {
         doacoes = [];
     }
@@ -198,17 +199,17 @@ function exibirDoacoes(doacoes) {
         const card = document.createElement('div');
         card.className = 'doacao-card';
         
+        console.log('Doacao:', doacao);
+        console.log('imagemPath:', doacao.imagemPath);
+        
         let imagemHtml = '';
-        if (doacao.imagemPath) {
-            imagemHtml = `<img src="${doacao.imagemPath}" alt="Imagem do item">`;
+        if (doacao.imagemPath && doacao.imagemPath !== 'null' && doacao.imagemPath !== null) {
+            imagemHtml = `<img src="${doacao.imagemPath}" alt="Imagem do item" style="max-width: 200px; max-height: 200px; object-fit: cover; border-radius: 4px;">`;
         } else {
             imagemHtml = `<div style="width: 200px; height: 200px; background: #ddd; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #666;">Sem imagem</div>`;
         }
         
         let dataFormatada = doacao.data || 'Data não disponível';
-        if (typeof doacao.data === 'string' && doacao.data.includes('T')) {
-            dataFormatada = new Date(doacao.data).toLocaleDateString('pt-BR');
-        }
         
         card.innerHTML = `
             ${imagemHtml}

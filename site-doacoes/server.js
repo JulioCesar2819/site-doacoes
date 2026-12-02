@@ -58,16 +58,18 @@ app.post('/api/doacoes', upload.single('imagem'), verificarToken, (req, res) => 
     }
 
     if (req.file) {
+        console.log('Fazendo upload para Cloudinary...');
         const uploadStream = cloudinary.uploader.upload_stream(
             { folder: 'doacoes' },
             (error, result) => {
                 if (error) {
-                    console.error('Erro Cloudinary:', error);
+                    console.error('❌ Erro Cloudinary:', error);
                     return res.status(500).json({ erro: 'Erro ao fazer upload da imagem' });
                 }
+                console.log('✅ Upload Cloudinary sucesso:', result.secure_url);
 
                 db.run(
-                    'INSERT INTO doacoes (descricao, postador, postadorId, imagemPath) VALUES ($1, $2, $3, $4)',
+                    'INSERT INTO doacoes (descricao, postador, postadorId, imagemPath) VALUES ($1, $2, $3, $4) RETURNING id',
                     [descricao, postador, postadorId, result.secure_url],
                     function (err) {
                         if (err) {
@@ -88,8 +90,9 @@ app.post('/api/doacoes', upload.single('imagem'), verificarToken, (req, res) => 
         );
         uploadStream.end(req.file.buffer);
     } else {
+        console.log('Salvando doação sem imagem...');
         db.run(
-            'INSERT INTO doacoes (descricao, postador, postadorId, imagemPath) VALUES ($1, $2, $3, $4)',
+            'INSERT INTO doacoes (descricao, postador, postadorId, imagemPath) VALUES ($1, $2, $3, $4) RETURNING id',
             [descricao, postador, postadorId, null],
             function (err) {
                 if (err) {
