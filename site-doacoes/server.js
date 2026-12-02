@@ -56,6 +56,7 @@ function verificarToken(req, res, next) {
 
 app.use('/api/auth', authRoutes);
 
+// ===================== POSTAR DOAÇÃO =====================
 app.post('/api/doacoes', upload.single('imagem'), verificarToken, async (req, res) => {
     const { descricao } = req.body;
     const imagemPath = req.file ? req.file.filename : null;
@@ -72,10 +73,7 @@ app.post('/api/doacoes', upload.single('imagem'), verificarToken, async (req, re
             [descricao, postador, postadorId, imagemPath]
         );
 
-        const novaDoacao = await db.run(
-            'SELECT id FROM doacoes ORDER BY dataCriacao DESC LIMIT 1'
-        );
-
+        // Pega a doação que acabou de ser inserida
         const doacaoInserida = await db.get(
             'SELECT * FROM doacoes ORDER BY dataCriacao DESC LIMIT 1'
         );
