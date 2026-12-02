@@ -123,7 +123,7 @@ app.get('/api/doacoes', (req, res) => {
             descricao: row.descricao,
             postador: row.postador,
             imagemPath: row.imagemPath,
-            data: new Date(row.dataCriacao).toLocaleDateString('pt-BR')
+            data: row.datacriacao ? new Date(row.datacriacao).toLocaleDateString('pt-BR') : 'Data não disponível'
         }));
         res.json(doacoes);
     });
