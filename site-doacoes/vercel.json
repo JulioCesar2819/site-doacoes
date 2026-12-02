@@ -1,19 +1,19 @@
 {
-    "version": 2,
-    "builds": [
-        { "src": "public/*", "use": "@vercel/static" },
-        { "src": "api/**/*.js", "use": "@vercel/node" }
-    ],
-    "routes": [
-        { "src": "/api/(.*)", "dest": "/api/$1" },
-        { "src": "/uploads/(.*)", "dest": "/api/uploads/$1" },
-        { "src": "/(.*)", "dest": "/public/$1" }
-    ],
-    "env": {
-        "CLOUDINARY_CLOUD_NAME": "@CLOUDINARY_CLOUD_NAME",
-        "CLOUDINARY_API_KEY": "@CLOUDINARY_API_KEY",
-        "CLOUDINARY_API_SECRET": "@CLOUDINARY_API_SECRET",
-        "DATABASE_URL": "@DATABASE_URL",
-        "JWT_SECRET": "@JWT_SECRET"
-    }
+  "version": 2,
+  "builds": [
+    { "src": "public/*", "use": "@vercel/static" },
+    { "src": "api/**/*.js", "use": "@vercel/node" }
+  ],
+  "routes": [
+    { "src": "/api/(.*)", "dest": "/api/$1" },
+    { "src": "/uploads/(.*)", "dest": "/api/uploads/$1" },
+    { "src": "/(.*)", "dest": "/public/$1" }
+  ],
+  "env": {
+    "CLOUDINARY_CLOUD_NAME": "@CLOUDINARY_CLOUD_NAME",
+    "CLOUDINARY_API_KEY": "@CLOUDINARY_API_KEY",
+    "CLOUDINARY_API_SECRET": "@CLOUDINARY_API_SECRET",
+    "DATABASE_URL": "@DATABASE_URL",
+    "JWT_SECRET": "@JWT_SECRET"
+  }
 }
