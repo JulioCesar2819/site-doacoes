@@ -69,15 +69,26 @@ app.get('/api/doacoes', async function(req, res) {
     try {
         var result = await db.query('SELECT * FROM doacoes ORDER BY dataCriacao DESC');
         var doacoes = result.rows.map(function(row) {
-            return {
-                id: row.id,
-                descricao: row.descricao,
-                postador: row.postador,
-                postadorId: row.postadorId,
-                imagemPath: row.imagemPath,
-                data: new Date(row.dataCriacao).toISOString()
-            };
-        });
+    var dataStr = null;
+    if (row.dataCriacao) {
+        var d = new Date(row.dataCriacao);
+        if (!isNaN(d.getTime())) {
+            dataStr = d.toISOString();
+        } else {
+            dataStr = new Date().toISOString();
+        }
+    } else {
+        dataStr = new Date().toISOString();
+    }
+    return {
+        id: row.id,
+        descricao: row.descricao,
+        postador: row.postador,
+        postadorId: row.postadorId,
+        imagemPath: row.imagemPath,
+        data: dataStr
+    };
+});
         res.json(doacoes);
     } catch (err) {
         console.error('Erro ao listar doações:', err.message);
@@ -116,7 +127,7 @@ app.post('/api/doacoes', upload.single('imagem'), verificarToken, async function
             postador: doacao.postador,
             postadorId: doacao.postadorId,
             imagemPath: doacao.imagemPath,
-            data: new Date(doacao.dataCriacao).toISOString()
+            data: (doacao.dataCriacao && !isNaN(new Date(doacao.dataCriacao).getTime())) ? new Date(doacao.dataCriacao).toISOString() : new Date().toISOString()
         });
 
     } catch (err) {

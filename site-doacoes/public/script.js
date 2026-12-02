@@ -207,7 +207,7 @@ function exibirDoacoes(doacoes) {
             '<div class="doacao-info">' +
                 '<h3>' + doacao.postador + '</h3>' +
                 '<p>' + doacao.descricao + '</p>' +
-                '<small>Postado em: ' + doacao.data + '</small>' +
+                '<small>Postado em: ' + (doacao.data || 'Data desconhecida') + '</small>'
             '</div>';
         
         lista.appendChild(card);
