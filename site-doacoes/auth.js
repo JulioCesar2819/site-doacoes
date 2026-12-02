@@ -7,8 +7,8 @@ const rateLimit = require('express-rate-limit');
 const router = express.Router();
 
 const loginLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, 
-    max: 10, 
+    windowMs: 15 * 60 * 1000,
+    max: 10,
     message: 'Muitas tentativas. Tente novamente em 15 minutos.'
 });
 
@@ -44,8 +44,8 @@ router.post('/cadastro', async (req, res) => {
 
                     const token = jwt.sign(
                         { id: this.lastID, email, nome },
-                        process.env.JWT_SECRET || 'segredo-padrao',
-                        { expiresIn: '7d' } 
+                        process.env.JWT_SECRET || 'segredo-padrao-mudou-no-deploy',
+                        { expiresIn: '7d' }
                     );
 
                     res.status(201).json({
@@ -80,9 +80,10 @@ router.post('/login', loginLimiter, (req, res) => {
         if (!senhasIguais) {
             return res.status(401).json({ erro: 'Email ou senha incorretos' });
         }
+
         const token = jwt.sign(
             { id: usuario.id, email: usuario.email, nome: usuario.nome },
-            process.env.JWT_SECRET || 'segredo-padrao',
+            process.env.JWT_SECRET || 'segredo-padrao-mudou-no-deploy',
             { expiresIn: '7d' }
         );
 
@@ -103,8 +104,8 @@ router.get('/perfil', verificarToken, (req, res) => {
 });
 
 router.get('/meus-itens', verificarToken, (req, res) => {
-    db.all('SELECT * FROM doacoes WHERE postadorId = ? ORDER BY dataCriacao DESC', 
-        [req.usuario.id], 
+    db.all('SELECT * FROM doacoes WHERE postadorId = ? ORDER BY dataCriacao DESC',
+        [req.usuario.id],
         (err, rows) => {
             if (err) {
                 return res.status(500).json({ erro: err.message });
@@ -134,16 +135,15 @@ router.delete('/meus-itens/:id', verificarToken, (req, res) => {
             return res.status(404).json({ erro: 'Item não encontrado ou você não é o dono' });
         }
 
+        // Cloudinary: remover imagem da nuvem
         if (doacao.imagemPath) {
-            const path = require('path');
-            const fs = require('fs');
-            const caminhoImagem = path.join(__dirname, 'uploads', doacao.imagemPath);
-            fs.unlink(caminhoImagem, (err) => {
-                if (err) console.error('Erro ao remover imagem:', err.message);
+            const publicId = doacao.imagemPath.split('/').pop().split('.')[0];
+            cloudinary.uploader.destroy(`doacoes/${publicId}`, (error, result) => {
+                if (error) console.error('Erro ao remover imagem do Cloudinary:', error);
             });
         }
 
-        db.run('DELETE FROM doacoes WHERE id = ?', [id], function(err) {
+        db.run('DELETE FROM doacoes WHERE id = ?', [id], function (err) {
             if (err) {
                 return res.status(500).json({ erro: err.message });
             }
@@ -160,7 +160,7 @@ function verificarToken(req, res, next) {
     }
 
     try {
-        const usuarioDecodificado = jwt.verify(token, process.env.JWT_SECRET || 'segredo-padrao');
+        const usuarioDecodificado = jwt.verify(token, process.env.JWT_SECRET || 'segredo-padrao-mudou-no-deploy');
         req.usuario = usuarioDecodificado;
         next();
     } catch (erro) {

@@ -4,32 +4,20 @@ const path = require('path');
 const fs = require('fs');
 const db = require('./database');
 const cors = require('cors');
+const cloudinary = require('./cloudinary');
 const authRoutes = require('./auth');
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 app.use(cors());
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use(express.static(path.join(__dirname, 'public')));
 
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        const uploadDir = path.join(__dirname, 'uploads');
-        if (!fs.existsSync(uploadDir)) {
-            fs.mkdirSync(uploadDir, { recursive: true });
-        }
-        cb(null, uploadDir);
-    },
-    filename: (req, file, cb) => {
-        const nomeUnico = Date.now() + '-' + file.originalname;
-        cb(null, nomeUnico);
-    }
-});
-
+const storage = multer.memoryStorage();
 const upload = multer({
     storage: storage,
-    limits: { fileSize: 5 * 1024 * 1024 },
+    limits: { fileSize: 5 * 1024 * 1024 }, 
     fileFilter: (req, file, cb) => {
         if (file.mimetype.startsWith('image/')) {
             cb(null, true);
@@ -41,24 +29,28 @@ const upload = multer({
 
 function verificarToken(req, res, next) {
     const token = req.headers['authorization']?.split(' ')[1];
+
     if (!token) {
-        return res.status(401).json({ erro: 'Token necessário' });
+        return res.status(401).json({ erro: 'Token de autenticação necessário' });
     }
+
     try {
-        const jwt = require('jsonwebtoken');
-        const usuario = jwt.verify(token, process.env.JWT_SECRET || 'segredo-padrao');
-        req.usuario = usuario;
+        const usuarioDecodificado = require('jsonwebtoken').verify(
+            token,
+            process.env.JWT_SECRET || 'segredo-padrao-mudou-no-deploy'
+        );
+        req.usuario = usuarioDecodificado;
         next();
-    } catch {
-        return res.status(403).json({ erro: 'Token inválido' });
+    } catch (erro) {
+        return res.status(403).json({ erro: 'Token inválido ou expirado' });
     }
 }
+
 
 app.use('/api/auth', authRoutes);
 
 app.post('/api/doacoes', upload.single('imagem'), verificarToken, (req, res) => {
     const { descricao } = req.body;
-    const imagemPath = req.file ? req.file.filename : null;
     const postadorId = req.usuario.id;
     const postador = req.usuario.nome;
 
@@ -66,23 +58,54 @@ app.post('/api/doacoes', upload.single('imagem'), verificarToken, (req, res) => 
         return res.status(400).json({ erro: 'Descrição é obrigatória' });
     }
 
-    db.run(
-        'INSERT INTO doacoes (descricao, postador, postadorId, imagemPath) VALUES (?, ?, ?, ?)',
-        [descricao, postador, postadorId, imagemPath],
-        function (err) {
-            if (err) {
-                return res.status(500).json({ erro: err.message });
+    if (req.file) {
+        const uploadStream = cloudinary.uploader.upload_stream(
+            { folder: 'doacoes' },
+            (error, result) => {
+                if (error) {
+                    console.error('Erro Cloudinary:', error);
+                    return res.status(500).json({ erro: 'Erro ao fazer upload da imagem' });
+                }
+
+                db.run(
+                    'INSERT INTO doacoes (descricao, postador, postadorId, imagemPath) VALUES (?, ?, ?, ?)',
+                    [descricao, postador, postadorId, result.secure_url],
+                    function (err) {
+                        if (err) {
+                            return res.status(500).json({ erro: err.message });
+                        }
+                        res.status(201).json({
+                            id: this.lastID,
+                            descricao,
+                            postador,
+                            postadorId,
+                            imagemPath: result.secure_url,
+                            data: new Date().toISOString()
+                        });
+                    }
+                );
             }
-            res.status(201).json({
-                id: this.lastID,
-                descricao,
-                postador,
-                postadorId,
-                imagemPath,
-                data: new Date().toISOString()
-            });
-        }
-    );
+        );
+        uploadStream.end(req.file.buffer);
+    } else {
+        db.run(
+            'INSERT INTO doacoes (descricao, postador, postadorId, imagemPath) VALUES (?, ?, ?, ?)',
+            [descricao, postador, postadorId, null],
+            function (err) {
+                if (err) {
+                    return res.status(500).json({ erro: err.message });
+                }
+                res.status(201).json({
+                    id: this.lastID,
+                    descricao,
+                    postador,
+                    postadorId,
+                    imagemPath: null,
+                    data: new Date().toISOString()
+                });
+            }
+        );
+    }
 });
 
 app.get('/api/doacoes', (req, res) => {
@@ -101,8 +124,6 @@ app.get('/api/doacoes', (req, res) => {
     });
 });
 
-app.use(express.static(path.join(__dirname, 'public')));
-
-app.listen(PORT, () => {
-    console.log(`Servidor rodando em http://localhost:${PORT}`);
+app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Servidor rodando na porta ${PORT}`);
 });

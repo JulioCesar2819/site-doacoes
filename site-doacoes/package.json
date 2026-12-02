@@ -1,10 +1,11 @@
 {
   "name": "site-doacoes",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Site de doações - Condomínio Garapu",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js",
+    "dev": "node --watch server.js"
   },
   "keywords": [],
   "author": "",
@@ -13,16 +14,10 @@
     "bcryptjs": "^3.0.3",
     "cloudinary": "^2.11.0",
     "cors": "^2.8.6",
-    "express": "^5.3.0",
+    "express": "^4.21.0",
     "express-rate-limit": "^8.7.5",
     "jsonwebtoken": "^9.0.3",
-    "multer": "^2.5.0",
-    "multer-storage-cloudinary": "^2.2.1",
-    "pg": "^8.23.1",
-    "sqlite3": "^5.0.2"
-  },
-  "allowScripts": {
-    "sqlite3@5.1.7": true,
-    "core-js@3.51.0": true
+    "multer": "^2.0.0",
+    "pg": "^8.23.1"
   }
 }
