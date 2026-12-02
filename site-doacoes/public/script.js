@@ -1,31 +1,30 @@
 const API_URL = window.location.origin + '/api';
-var token = localStorage.getItem('token');
+let token = localStorage.getItem('token');
 
-document.addEventListener('DOMContentLoaded', function() {
-    
+document.addEventListener('DOMContentLoaded', () => {
     if (token) {
         atualizarInterfaceLogado();
     }
     
     carregarDoacoes();
     
-    document.getElementById('loginForm').addEventListener('submit', async function(e) {
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         
-        var email = document.getElementById('loginEmail').value;
-        var senha = document.getElementById('loginSenha').value;
+        const email = document.getElementById('loginEmail').value;
+        const senha = document.getElementById('loginSenha').value;
         
         try {
-            var resposta = await fetch(API_URL + '/auth/login', {
+            const resposta = await fetch(`${API_URL}/auth/login`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: email, senha: senha })
+                body: JSON.stringify({ email, senha })
             });
             
-            var dados = await resposta.json();
+            const dados = await resposta.json();
             
             if (!resposta.ok) {
-                alert(dados.erro || 'Erro no login');
+                alert(dados.erro);
                 return;
             }
             
@@ -41,24 +40,24 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
     
-    document.getElementById('cadastroForm').addEventListener('submit', async function(e) {
+    document.getElementById('cadastroForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         
-        var nome = document.getElementById('cadastroNome').value;
-        var email = document.getElementById('cadastroEmail').value;
-        var senha = document.getElementById('cadastroSenha').value;
+        const nome = document.getElementById('cadastroNome').value;
+        const email = document.getElementById('cadastroEmail').value;
+        const senha = document.getElementById('cadastroSenha').value;
         
         try {
-            var resposta = await fetch(API_URL + '/auth/cadastro', {
+            const resposta = await fetch(`${API_URL}/auth/cadastro`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ nome: nome, email: email, senha: senha })
+                body: JSON.stringify({ nome, email, senha })
             });
             
-            var dados = await resposta.json();
+            const dados = await resposta.json();
             
             if (!resposta.ok) {
-                alert(dados.erro || 'Erro no cadastro');
+                alert(dados.erro);
                 return;
             }
             
@@ -73,19 +72,13 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
     
-    document.getElementById('FormsDoacao').addEventListener('submit', async function(e) {
+    document.getElementById('FormsDoacao').addEventListener('submit', async (e) => {
         e.preventDefault();
         
-        if (!token) {
-            alert('Você precisa estar logado para doar.');
-            mostrarModal('login');
-            return;
-        }
+        const descricao = document.getElementById('descricao').value;
+        const imagemInput = document.getElementById('imagem');
         
-        var descricao = document.getElementById('descricao').value;
-        var imagemInput = document.getElementById('imagem');
-        
-        var formData = new FormData();
+        const formData = new FormData();
         formData.append('descricao', descricao);
         
         if (imagemInput.files[0]) {
@@ -93,21 +86,15 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         
         try {
-            var resposta = await fetch(API_URL + '/doacoes', {
+            const resposta = await fetch(`${API_URL}/doacoes`, {
                 method: 'POST',
-                headers: { 'Authorization': 'Bearer ' + token },
+                headers: { 'Authorization': `Bearer ${token}` },
                 body: formData
             });
             
             if (!resposta.ok) {
-                var erroMsg = 'Erro desconhecido';
-                try {
-                    var erro = await resposta.json();
-                    erroMsg = erro.erro || 'Erro desconhecido';
-                } catch(e) {
-                    erroMsg = 'Erro do servidor (status ' + resposta.status + ')';
-                }
-                alert('Erro ao postar: ' + erroMsg);
+                const erro = await resposta.json();
+                alert('Erro ao postar: ' + erro.erro);
                 return;
             }
             
@@ -128,16 +115,15 @@ function atualizarInterfaceLogado() {
     document.getElementById('userInfo').style.display = 'flex';
     document.getElementById('formulario').style.display = 'block';
     
-    fetch(API_URL + '/auth/perfil', {
-        headers: { 'Authorization': 'Bearer ' + token }
+    fetch(`${API_URL}/auth/perfil`, {
+        headers: { 'Authorization': `Bearer ${token}` }
     })
-    .then(function(res) { return res.json(); })
-    .then(function(dados) {
+    .then(res => res.json())
+    .then(dados => {
         document.getElementById('nomeUsuario').textContent = dados.nome;
     })
-    .catch(function(erro) {
+    .catch(erro => {
         console.error('Erro ao pegar perfil:', erro);
-        logout();
     });
 }
 
@@ -153,8 +139,8 @@ function logout() {
 
 function mostrarModal(tipo) {
     document.getElementById('modalAuth').style.display = 'block';
-    document.getElementById('formLogin').style.display = (tipo === 'login') ? 'block' : 'none';
-    document.getElementById('formCadastro').style.display = (tipo === 'cadastro') ? 'block' : 'none';
+    document.getElementById('formLogin').style.display = tipo === 'login' ? 'block' : 'none';
+    document.getElementById('formCadastro').style.display = tipo === 'cadastro' ? 'block' : 'none';
 }
 
 function fecharModal() {
@@ -162,7 +148,7 @@ function fecharModal() {
 }
 
 window.onclick = function(event) {
-    var modal = document.getElementById('modalAuth');
+    const modal = document.getElementById('modalAuth');
     if (event.target === modal) {
         fecharModal();
     }
@@ -170,8 +156,8 @@ window.onclick = function(event) {
 
 async function carregarDoacoes() {
     try {
-        var resposta = await fetch(API_URL + '/doacoes');
-        var doacoes = await resposta.json();
+        const resposta = await fetch(`${API_URL}/doacoes`);
+        const doacoes = await resposta.json();
         exibirDoacoes(doacoes);
     } catch (erro) {
         console.error('Erro ao carregar doações:', erro);
@@ -179,37 +165,34 @@ async function carregarDoacoes() {
 }
 
 function exibirDoacoes(doacoes) {
-    var lista = document.getElementById('listaDoacoes');
+    const lista = document.getElementById('listaDoacoes');
     lista.innerHTML = '';
     
-    if (!doacoes || doacoes.length === 0) {
+    if (doacoes.length === 0) {
         lista.innerHTML = '<p style="text-align: center; color: #686868;">Nenhuma doação postada ainda.</p>';
         return;
     }
     
-    for (var i = 0; i < doacoes.length; i++) {
-        var doacao = doacoes[i];
-        var card = document.createElement('div');
+    doacoes.forEach(doacao => {
+        const card = document.createElement('div');
         card.className = 'doacao-card';
         
-        var imagemHtml = '';
+        let imagemHtml = '';
         if (doacao.imagemPath) {
-            var caminho = window.location.origin + '/uploads/' + doacao.imagemPath;
-           imagemHtml = `<img src="${API_URL}/uploads/${doacao.imagemPath}" alt="Imagem do item">`;
+            imagemHtml = `<img src="${API_URL}/uploads/${doacao.imagemPath}" alt="Imagem do item">`;
         } else {
-            imagemHtml = '<div style="width: 200px; height: 200px; background: #ddd; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #666;">Sem imagem</div>';
+            imagemHtml = `<div style="width: 200px; height: 200px; background: #ddd; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #666;">Sem imagem</div>`;
         }
         
-        var dataFormatada = doacao.data || 'Data desconhecida';
-        
-        card.innerHTML = 
-            imagemHtml +
-            '<div class="doacao-info">' +
-                '<h3>' + doacao.postador + '</h3>' +
-                '<p>' + doacao.descricao + '</p>' +
-                '<small>Postado em: ' + dataFormatada + '</small>' +
-            '</div>';
+        card.innerHTML = `
+            ${imagemHtml}
+            <div class="doacao-info">
+                <h3>${doacao.postador}</h3>
+                <p>${doacao.descricao}</p>
+                <small>Postado em: ${doacao.data}</small>
+            </div>
+        `;
         
         lista.appendChild(card);
-    }
+    });
 }
