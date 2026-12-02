@@ -128,10 +128,6 @@ app.post('/api/doacoes', upload.single('imagem'), verificarToken, async function
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.get('/*', function(req, res) {
-    res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
-
 async function iniciarServidor() {
     try {
         console.log('Tentando conectar ao banco...');
