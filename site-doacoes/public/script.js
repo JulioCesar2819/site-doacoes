@@ -195,7 +195,7 @@ function exibirDoacoes(doacoes) {
         var imagemHtml = '';
         if (doacao.imagemPath) {
             var caminho = window.location.origin + '/uploads/' + doacao.imagemPath;
-            imagemHtml = '<img src="' + caminho + '" alt="Imagem do item">';
+           imagemHtml = `<img src="${API_URL}/uploads/${doacao.imagemPath}" alt="Imagem do item">`;
         } else {
             imagemHtml = '<div style="width: 200px; height: 200px; background: #ddd; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #666;">Sem imagem</div>';
         }
