@@ -1,6 +1,7 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const cloudinary = require('./cloudinary');
 const db = require('./database');
 const rateLimit = require('express-rate-limit');
 
@@ -11,6 +12,33 @@ const loginLimiter = rateLimit({
     max: 10,
     message: 'Muitas tentativas. Tente novamente em 15 minutos.'
 });
+
+function dbPromise(sql, params) {
+    return new Promise((resolve, reject) => {
+        db.run(sql, params, (err) => {
+            if (err) reject(err);
+            else resolve();
+        });
+    });
+}
+
+function dbGetPromise(sql, params) {
+    return new Promise((resolve, reject) => {
+        db.get(sql, params, (err, row) => {
+            if (err) reject(err);
+            else resolve(row);
+        });
+    });
+}
+
+function dbAllPromise(sql, params) {
+    return new Promise((resolve, reject) => {
+        db.all(sql, params, (err, rows) => {
+            if (err) reject(err);
+            else resolve(rows);
+        });
+    });
+}
 
 router.post('/cadastro', async (req, res) => {
     const { nome, email, senha } = req.body;
@@ -23,55 +51,60 @@ router.post('/cadastro', async (req, res) => {
     }
 
     try {
-        db.get('SELECT * FROM usuarios WHERE email = ?', [email], async (err, usuarioExistente) => {
-            if (err) {
-                return res.status(500).json({ erro: err.message });
-            }
-            if (usuarioExistente) {
-                return res.status(409).json({ erro: 'Este email já está cadastrado' });
-            }
+        const usuarioExistente = await dbGetPromise(
+            'SELECT * FROM usuarios WHERE email = ?',
+            [email]
+        );
 
-            const salt = await bcrypt.genSalt(10);
-            const senhaCriptografada = await bcrypt.hash(senha, salt);
+        if (usuarioExistente) {
+            return res.status(409).json({ erro: 'Este email já está cadastrado' });
+        }
 
+        const salt = await bcrypt.genSalt(10);
+        const senhaCriptografada = await bcrypt.hash(senha, salt);
+
+        const result = await new Promise((resolve, reject) => {
             db.run(
                 'INSERT INTO usuarios (nome, email, senha) VALUES (?, ?, ?)',
                 [nome, email, senhaCriptografada],
                 function (err) {
-                    if (err) {
-                        return res.status(500).json({ erro: err.message });
-                    }
-
-                    const token = jwt.sign(
-                        { id: this.lastID, email, nome },
-                        process.env.JWT_SECRET || 'segredo-padrao-mudou-no-deploy',
-                        { expiresIn: '7d' }
-                    );
-
-                    res.status(201).json({
-                        mensagem: 'Usuário cadastrado com sucesso!',
-                        token,
-                        usuario: { id: this.lastID, nome, email }
-                    });
+                    if (err) reject(err);
+                    else resolve({ lastID: this.lastID });
                 }
             );
         });
+
+        const token = jwt.sign(
+            { id: result.lastID, email, nome },
+            process.env.JWT_SECRET || 'segredo-padrao-mudou-no-deploy',
+            { expiresIn: '7d' }
+        );
+
+        res.status(201).json({
+            mensagem: 'Usuário cadastrado com sucesso!',
+            token,
+            usuario: { id: result.lastID, nome, email }
+        });
+
     } catch (erro) {
+        console.error('Erro no cadastro:', erro.message);
         res.status(500).json({ erro: 'Erro no servidor' });
     }
 });
 
-router.post('/login', loginLimiter, (req, res) => {
+router.post('/login', loginLimiter, async (req, res) => {
     const { email, senha } = req.body;
 
     if (!email || !senha) {
         return res.status(400).json({ erro: 'Email e senha são obrigatórios' });
     }
 
-    db.get('SELECT * FROM usuarios WHERE email = ?', [email], async (err, usuario) => {
-        if (err) {
-            return res.status(500).json({ erro: err.message });
-        }
+    try {
+        const usuario = await dbGetPromise(
+            'SELECT * FROM usuarios WHERE email = ?',
+            [email]
+        );
+
         if (!usuario) {
             return res.status(401).json({ erro: 'Email ou senha incorretos' });
         }
@@ -92,7 +125,11 @@ router.post('/login', loginLimiter, (req, res) => {
             token,
             usuario: { id: usuario.id, nome: usuario.nome, email: usuario.email }
         });
-    });
+
+    } catch (erro) {
+        console.error('Erro no login:', erro.message);
+        res.status(500).json({ erro: 'Erro no servidor' });
+    }
 });
 
 router.get('/perfil', verificarToken, (req, res) => {
@@ -103,53 +140,58 @@ router.get('/perfil', verificarToken, (req, res) => {
     });
 });
 
-router.get('/meus-itens', verificarToken, (req, res) => {
-    db.all('SELECT * FROM doacoes WHERE postadorId = ? ORDER BY dataCriacao DESC',
-        [req.usuario.id],
-        (err, rows) => {
-            if (err) {
-                return res.status(500).json({ erro: err.message });
-            }
-
-            const doacoes = rows.map(row => ({
-                id: row.id,
-                descricao: row.descricao,
-                postador: row.postador,
-                imagemPath: row.imagemPath,
-                data: new Date(row.dataCriacao).toLocaleDateString('pt-BR')
-            }));
-
-            res.json(doacoes);
-        }
-    );
+router.get('/meus-itens', verificarToken, async (req, res) => {
+    try {
+        const rows = await dbAllPromise(
+            'SELECT * FROM doacoes WHERE postadorId = ? ORDER BY dataCriacao DESC',
+            [req.usuario.id]
+        );
+        const doacoes = (rows || []).map(row => ({
+            id: row.id,
+            descricao: row.descricao,
+            postador: row.postador,
+            imagemPath: row.imagemPath,
+            data: new Date(row.dataCriacao).toLocaleDateString('pt-BR')
+        }));
+        res.json(doacoes);
+    } catch (erro) {
+        console.error('Erro ao buscar meus itens:', erro.message);
+        res.status(500).json({ erro: 'Erro no servidor' });
+    }
 });
 
-router.delete('/meus-itens/:id', verificarToken, (req, res) => {
+router.delete('/meus-itens/:id', verificarToken, async (req, res) => {
     const id = req.params.id;
 
-    db.get('SELECT * FROM doacoes WHERE id = ? AND postadorId = ?', [id, req.usuario.id], (err, doacao) => {
-        if (err) {
-            return res.status(500).json({ erro: err.message });
-        }
+    try {
+        const doacao = await dbGetPromise(
+            'SELECT * FROM doacoes WHERE id = ? AND postadorId = ?',
+            [id, req.usuario.id]
+        );
+
         if (!doacao) {
             return res.status(404).json({ erro: 'Item não encontrado ou você não é o dono' });
         }
 
-        // Cloudinary: remover imagem da nuvem
         if (doacao.imagemPath) {
-            const publicId = doacao.imagemPath.split('/').pop().split('.')[0];
-            cloudinary.uploader.destroy(`doacoes/${publicId}`, (error, result) => {
-                if (error) console.error('Erro ao remover imagem do Cloudinary:', error);
-            });
+            try {
+                const parts = doacao.imagemPath.split('/');
+                const publicId = parts[parts.length - 1].split('.')[0];
+                cloudinary.uploader.destroy(`doacoes/${publicId}`, (error) => {
+                    if (error) console.error('Erro ao remover imagem do Cloudinary:', error);
+                });
+            } catch (e) {
+                console.error('Erro ao processar imagem para remoção:', e.message);
+            }
         }
 
-        db.run('DELETE FROM doacoes WHERE id = ?', [id], function (err) {
-            if (err) {
-                return res.status(500).json({ erro: err.message });
-            }
-            res.json({ mensagem: 'Item removido com sucesso' });
-        });
-    });
+        await dbPromise('DELETE FROM doacoes WHERE id = ?', [id]);
+        res.json({ mensagem: 'Item removido com sucesso' });
+
+    } catch (erro) {
+        console.error('Erro ao deletar:', erro.message);
+        res.status(500).json({ erro: 'Erro ao remover item' });
+    }
 });
 
 function verificarToken(req, res, next) {
