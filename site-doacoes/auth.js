@@ -162,8 +162,6 @@ function verificarToken(req, res, next) {
     }
 }
 
-module.exports = router;
-
 function dbGet(sql, params) {
     return new Promise((resolve, reject) => {
         db.get(sql, params, (err, row) => {
@@ -190,3 +188,5 @@ function dbRun(sql, params) {
         });
     });
 }
+
+module.exports = router;
