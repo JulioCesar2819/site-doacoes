@@ -191,7 +191,7 @@ function exibirDoacoes(doacoes) {
     lista.innerHTML = '';
     
     if (doacoes.length === 0) {
-        lista.innerHTML = '<p style="text-align: center; color: #686868;">Nenhuma doação postada ainda.</p>';
+        lista.innerHTML = '<p style="text-align: center; color: #000000;">Nenhuma doação postada ainda.</p>';
         return;
     }
     
