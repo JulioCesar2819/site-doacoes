@@ -8,7 +8,11 @@
 </head>
 <body>
     <header>
-        <h1>Doações: Condominio Garapu</h1>
+        <h1>Plataforma de doações - Condomínio Garapu</h1>
+        <p style="text-align: center; color: #000000; margin-top: 16px;">Bem vindo a plataforma de doações do Condomínio Garapu!</p>
+        <p style="text-align: center; color: #000000; margin-top: 12px;">A ideia da plataforma é juntar pessoas para uma ação benificiente para doar itens para pessoas em necessidade<br>
+        Para postar uma doação, aperte no botão registro abaixo.<br>
+        Coloque seu primeiro e segundo nome, e-mail e senha.</p>
          <nav id="navAuth">
             <button id="btnLogin" onclick="mostrarModal('login')">Login</button>
             <button id="btnCadastro" onclick="mostrarModal('cadastro')">Cadastrar</button>
@@ -23,6 +27,7 @@
     <main>
         <section id="formulario" style="display: none;">
         <h2>Poste o item para doação</h2>
+        <p>Coloque abaixo a imagem do item que deseja doar junto a uma curta descrição do que é e, se quiser, sua motivação para doar tal item</p>
             <form id="FormsDoacao">
             <label for="imagem">Imagem do item:</label>
             <input type="file" id="imagem" accept="image/*">
@@ -79,6 +84,7 @@
         
         <section id="itens">
             <h2>Itens Disponíveis</h2>
+            <p>Abaixo estão os itens postados por outras pessoas.</p>
             <div id="listaDoacoes"></div>
             
         </section>
