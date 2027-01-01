@@ -191,9 +191,9 @@ function dbAll(sql, params) {
 
 function dbRun(sql, params) {
     return new Promise((resolve, reject) => {
-        db.run(sql, params, function(err) {
+        db.run(sql, params, function(err, result) {
             if (err) reject(err);
-            else resolve(this);
+            else resolve(result); 
         });
     });
 }

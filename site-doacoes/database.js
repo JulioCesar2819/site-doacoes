@@ -22,8 +22,6 @@ const db = {
             })
             .catch(err => {
                 console.error('Erro no db.get:', err.message);
-                console.error('SQL:', sql);
-                console.error('Params:', params);
                 callback(err, null);
             });
     },
@@ -38,8 +36,6 @@ const db = {
             })
             .catch(err => {
                 console.error('Erro no db.all:', err.message);
-                console.error('SQL:', sql);
-                console.error('Params:', params);
                 callback(err, null);
             });
     },
@@ -47,15 +43,13 @@ const db = {
         pool.query(sql, params)
             .then(res => {
                 try {
-                    if (callback) callback(null);
+                    if (callback) callback(null, res);
                 } catch (e) {
                     if (callback) callback(e, null);
                 }
             })
             .catch(err => {
                 console.error('Erro no db.run:', err.message);
-                console.error('SQL:', sql);
-                console.error('Params:', params);
                 if (callback) callback(err, null);
             });
     },
@@ -110,6 +104,27 @@ function criarTabelas() {
         console.log('Tabela doacoes OK.');
     }).catch(err => {
         console.error('Erro criando tabela doacoes:', err.message);
+    });
+
+    pool.query(`
+        DO $$
+        BEGIN
+            IF NOT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'acessos') THEN
+                CREATE TABLE acessos (
+                    id SERIAL PRIMARY KEY,
+                    nome TEXT NOT NULL,
+                    email TEXT NOT NULL,
+                    dataAcesso TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
+                RAISE NOTICE 'Tabela acessos criada.';
+            ELSE
+                RAISE NOTICE 'Tabela acessos já existe.';
+            END IF;
+        END $$;
+    `).then(() => {
+        console.log('Tabela acessos OK.');
+    }).catch(err => {
+        console.error('Erro criando tabela acessos:', err.message);
     });
 }
 
