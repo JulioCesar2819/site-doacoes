@@ -16,6 +16,8 @@ const loginLimiter = rateLimit({
 router.post('/cadastro', async (req, res) => {
     const { nome, email, senha } = req.body;
 
+    console.log('Tentando cadastro:', { nome, email });
+
     if (!nome || !email || !senha) {
         return res.status(400).json({ erro: 'Nome, email e senha são obrigatórios' });
     }
@@ -24,23 +26,29 @@ router.post('/cadastro', async (req, res) => {
     }
 
     try {
+        console.log('Verificando usuário existente...');
         const usuarioExistente = await dbGet('SELECT * FROM usuarios WHERE email = $1', [email]);
 
         if (usuarioExistente) {
+            console.log('Usuário já existe');
             return res.status(409).json({ erro: 'Este email já está cadastrado' });
         }
 
+        console.log('Criptografando senha...');
         const salt = await bcrypt.genSalt(10);
         const senhaCriptografada = await bcrypt.hash(senha, salt);
 
+        console.log('Inserindo no banco...');
         const result = await dbRun('INSERT INTO usuarios (nome, email, senha) VALUES ($1, $2, $3) RETURNING id', [nome, email, senhaCriptografada]);
 
+        console.log('Criando token...');
         const token = jwt.sign(
             { id: result.rows[0].id, email, nome },
             process.env.JWT_SECRET || 'segredo-padrao-mudou-no-deploy',
             { expiresIn: '7d' }
         );
 
+        console.log('Cadastro concluído com sucesso');
         res.status(201).json({
             mensagem: 'Usuário cadastrado com sucesso!',
             token,
@@ -49,6 +57,7 @@ router.post('/cadastro', async (req, res) => {
 
     } catch (erro) {
         console.error('Erro no cadastro:', erro.message);
+        console.error('Stack:', erro.stack);
         res.status(500).json({ erro: 'Erro no servidor' });
     }
 });
